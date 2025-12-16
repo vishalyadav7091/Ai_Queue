@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Queue Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-br from-blue-600 to-gray-900 min-h-screen flex items-center justify-center p-6">
+
+<div class="bg-white rounded-xl shadow-lg w-full max-w-5xl p-8">
+  
+  <header class="text-center mb-6">
+    <h1 class="text-3xl font-bold text-gray-800">AI Queue Tracker</h1>
+    <p class="text-gray-500">Smart Queue Management System</p>
+  </header>
+
+  <!-- Video Feed -->
+  <div class="mb-6">
+    <img id="videoFeed" src="{{ url_for('video_feed') }}" class="w-full rounded shadow"/>
+  </div>
+
+  <!-- Stats -->
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+    <div class="bg-blue-100 rounded-lg p-4 text-center hover:shadow-md transition">
+      <h3 class="font-semibold text-gray-700">Total People</h3>
+      <p id="totalPeople" class="text-2xl font-bold text-gray-900">0</p>
+    </div>
+    <div class="bg-yellow-100 rounded-lg p-4 text-center hover:shadow-md transition">
+      <h3 class="font-semibold text-gray-700">Estimated Wait</h3>
+      <p id="waitTime" class="text-2xl font-bold text-gray-900">0 s</p>
+    </div>
+    <div class="bg-green-100 rounded-lg p-4 text-center hover:shadow-md transition">
+      <h3 class="font-semibold text-gray-700">Now Serving</h3>
+      <p id="nowServing" class="text-2xl font-bold text-gray-900">-</p>
+    </div>
+  </div>
+
+  <!-- Queue Table -->
+  <div class="overflow-x-auto mt-6">
+    <table class="min-w-full border rounded-lg overflow-hidden">
+      <thead class="bg-blue-600 text-white">
+        <tr>
+          <th class="p-3 text-left">Queue Line</th>
+          <th class="p-3 text-left">People Points</th>
+        </tr>
+      </thead>
+      <tbody id="queueTable" class="bg-gray-50"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+async function updateQueue() {
+  const res = await fetch("/queue_status");
+  const data = await res.json();
+
+  // Update counts
+  document.getElementById("totalPeople").innerText = data.people_count;
+
+  // Update wait time
+  const metrics = data.metrics;
+  if (metrics && Object.keys(metrics).length > 0) {
+    const waits = Object.values(metrics).map(m => m.estimated_wait_time || 0);
+    const maxWait = Math.max(...waits).toFixed(1);
+    document.getElementById("waitTime").innerText = maxWait + " s";
+  } else {
+    document.getElementById("waitTime").innerText = "0 s";
+  }
+
+  // Build queue table
+  const table = document.getElementById("queueTable");
+  table.innerHTML = ""; // Clear old rows
+
+  data.queues.forEach((q, index) => {
+    const row = document.createElement("tr");
+    row.classList.add("border-b");
+
+    row.innerHTML = `
+      <td class="p-3">Queue ${index + 1}</td>
+      <td class="p-3">${q.length} points</td>
+    `;
+
+    table.appendChild(row);
+  });
+}
+
+// Auto-refresh every 2 seconds
+setInterval(updateQueue, 2000);
+updateQueue();
+
+async function updateQueue() {
+  const res = await fetch("/queue_status");
+  const data = await res.json();
+
+  // Update total people count
+  document.getElementById("totalPeople").innerText = data.people_count;
+
+  // Update estimated wait time
+  const metrics = data.metrics;
+  if (metrics && Object.keys(metrics).length > 0) {
+    const waits = Object.values(metrics).map(m => m.estimated_wait_time || 0);
+    const maxWait = Math.max(...waits).toFixed(1);
+    document.getElementById("waitTime").innerText = maxWait + " s";
+  } else {
+    document.getElementById("waitTime").innerText = "0 s";
+  }
+
+  // Build queue table
+  const table = document.getElementById("queueTable");
+  table.innerHTML = "";
+  data.queues.forEach((q, index) => {
+    const row = document.createElement("tr");
+    row.classList.add("border-b");
+    row.innerHTML = `<td class="p-3">Queue ${index + 1}</td><td class="p-3">${q.length} points</td>`;
+    table.appendChild(row);
+  });
+}
+
+// Refresh every 2 seconds
+setInterval(updateQueue, 2000);
+updateQueue();
+
+</script>
+
+</body>
+</html>
