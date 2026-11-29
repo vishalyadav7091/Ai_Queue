@@ -1,7 +1,13 @@
 flask
 opencv-python
-ultralytics
-numpy
-matplotlib
 seaborn
 scipy
+streamlit
+opencv-python-headless
+numpy
+pandas
+ultralytics
+torch
+torchvision
+Pillow
+matplotlib
